@@ -34,12 +34,6 @@ func main() {
 	}
 	defer db.Close()
 
-	if err := db.RunSchema(); err != nil {
-		slog.Error("schema run failed", "err", err)
-		os.Exit(1)
-	}
-	slog.Info("database ready")
-
 	// ── Redis ─────────────────────────────────────────────────────────────────
 	if err := initRedis(); err != nil {
 		slog.Error("redis connect failed", "err", err)
@@ -47,6 +41,12 @@ func main() {
 	}
 	defer closeRedis()
 	slog.Info("redis ready")
+	handlers.InitRedis(rdb)
+	handlers.HashPassword = hashPassword
+	handlers.CheckPassword = checkPassword
+	handlers.GenerateToken = generateToken
+	handlers.ValidateReg = validate
+	handlers.IsDuplicateErr = isDuplicateKeyError
 
 	// ── Router ────────────────────────────────────────────────────────────────
 	r := chi.NewRouter()
@@ -138,14 +138,4 @@ func main() {
 		slog.Error("shutdown error", "err", err)
 	}
 	slog.Info("server stopped")
-}
-
-// Initialize handlers with dependencies
-func init() {
-	handlers.InitRedis(rdb)
-	handlers.HashPassword = hashPassword
-	handlers.CheckPassword = checkPassword
-	handlers.GenerateToken = generateToken
-	handlers.ValidateReg = validate
-	handlers.IsDuplicateErr = isDuplicateKeyError
 }
